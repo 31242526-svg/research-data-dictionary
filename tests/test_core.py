@@ -90,6 +90,7 @@ def test_excel_matches_the_csv_profile(tmp_path):
 
     from_csv = profile_file(EXAMPLES / "participants.csv")
     from_xlsx = profile_file(workbook)
+    assert profile_file(workbook, encoding="no-such-codec") == from_xlsx
 
     assert from_xlsx.rows == from_csv.rows
     assert from_xlsx.duplicate_rows == from_csv.duplicate_rows
@@ -120,9 +121,26 @@ def test_parquet_matches_the_csv_profile(tmp_path):
 
     from_csv = profile_file(EXAMPLES / "participants.csv")
     from_parquet = profile_file(path)
+    assert profile_file(path, encoding="no-such-codec") == from_parquet
 
     assert from_parquet.rows == from_csv.rows
     assert from_parquet.duplicate_rows == from_csv.duplicate_rows
     assert [c.type for c in from_parquet.column_profiles] == [
         c.type for c in from_csv.column_profiles
     ]
+
+
+def test_cp1252_matches_the_utf8_profile(tmp_path):
+    contents = "name,price\nZo\u00eb,\u20ac12\nAndr\u00e9,\u20ac8\n"
+    utf8_path = tmp_path / "survey_utf8.csv"
+    legacy_path = tmp_path / "survey_cp1252.csv"
+    utf8_path.write_bytes(contents.encode("utf-8"))
+    legacy_path.write_bytes(contents.encode("cp1252"))
+
+    utf8 = profile_file(utf8_path).to_dict()
+    legacy = profile_file(legacy_path, encoding="cp1252").to_dict()
+    assert utf8.pop("source") == "survey_utf8.csv"
+    assert legacy.pop("source") == "survey_cp1252.csv"
+    assert legacy == utf8
+    assert legacy["column_profiles"][0]["stats"]["examples"] == ["Zo\u00eb", "Andr\u00e9"]
+    assert legacy["column_profiles"][1]["stats"]["examples"] == ["\u20ac12", "\u20ac8"]

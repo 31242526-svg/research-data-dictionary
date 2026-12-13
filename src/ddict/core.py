@@ -178,12 +178,17 @@ def profile_frame(df: pd.DataFrame, source: str = "<dataframe>") -> DatasetProfi
     )
 
 
-def profile_file(path: str | Path) -> DatasetProfile:
-    """Read a CSV or Excel file and profile it."""
+def profile_file(path: str | Path, *, encoding: str = "utf-8") -> DatasetProfile:
+    """Profile a CSV, Excel or Parquet file. Encoding applies only to CSV."""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".csv":
-        df = pd.read_csv(path)
+        try:
+            df = pd.read_csv(path, encoding=encoding, encoding_errors="strict")
+        except LookupError as exc:
+            if type(exc) is not LookupError:
+                raise
+            raise ValueError(f"{path.name!r}: invalid CSV text encoding {encoding!r}") from exc
     elif suffix in {".xlsx", ".xlsm", ".xls"}:
         try:
             df = pd.read_excel(path)
