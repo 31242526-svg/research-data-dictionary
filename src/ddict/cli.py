@@ -20,6 +20,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="study name used in the Markdown heading instead of the file name",
     )
+    parser.add_argument(
+        "--encoding",
+        default="utf-8",
+        help="input CSV text encoding (default: utf-8)",
+    )
     parser.add_argument("-o", "--output", type=Path, default=None, help="Markdown output file")
     parser.add_argument("--json", type=Path, default=None, help="JSON output file")
     return parser
@@ -32,9 +37,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        profile = profile_file(args.source)
+        profile = profile_file(args.source, encoding=args.encoding)
     except (ValueError, RuntimeError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        message = str(exc)
+        if isinstance(exc, UnicodeError) and args.source.suffix.lower() == ".csv":
+            message = (
+                f"could not decode {args.source.name!r} with encoding {args.encoding!r}. "
+                "Try --encoding cp1252 or --encoding latin-1."
+            )
+        print(f"error: {message}", file=sys.stderr)
         return 2
     markdown = profile.to_markdown(title=args.title)
 

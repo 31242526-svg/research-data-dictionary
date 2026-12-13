@@ -16,6 +16,17 @@ pip install -e ".[dev]"
 ddict examples/participants.csv -o dictionary.md --json dictionary.json
 ```
 
+CSV input defaults to UTF-8. For a CSV saved in another encoding, pass the encoding
+used by the exporter, such as `cp1252` for a Windows export or `latin-1` for an
+ISO-8859-1 file:
+
+```bash
+ddict survey_cp1252.csv --encoding cp1252 -o dictionary.md
+```
+
+The option applies only to CSV input. If decoding fails, the command reports the
+file and the selected encoding.
+
 Excel files work too — install the extra once:
 
 ```bash
